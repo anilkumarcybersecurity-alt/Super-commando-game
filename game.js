@@ -13,7 +13,31 @@ let running=false,score=0,stage=1,health=3,frame=0,player,shots=[],foes=[],drops
 const ground=455, rnd=(a,b)=>Math.random()*(b-a)+a;
 let cam=0,levelLength=3400,notice='',noticeT=0,shake=0;
 // Lightweight synthesized sound effects (no external audio files required).
-let audioCtx=null, soundOn=false;
+let audioCtx=null, soundOn=false, musicTimer=null, musicStep=0;
+// Original synthesized 8-bit action soundtrack (no copyrighted recording).
+const melody=[659,784,988,784,698,880,1047,880,659,784,988,1175,1047,880,784,659];
+function musicVoice(freq,duration,volume,wave='square'){
+ if(!audioCtx||audioCtx.state!=='running')return;
+ try{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;
+  o.type=wave;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);
+  g.gain.linearRampToValueAtTime(volume,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+duration+.02);
+ }catch(e){}
+}
+function musicTick(){
+ if(!soundOn||!audioCtx||audioCtx.state!=='running')return;
+ const i=musicStep%16;musicVoice(melody[i],.16,.022,'square');
+ if(i%4===0){const bass=[110,130.81,98,146.83][Math.floor(i/4)];musicVoice(bass,.34,.055,'triangle');
+  musicVoice(58,.10,.08,'sine');}
+ if(i===4||i===12)musicVoice(185,.055,.018,'sawtooth');
+ musicStep++;
+}
+function startMusic(){
+ audioReady();if(!audioCtx)return;
+ const resume=audioCtx.state==='suspended'?audioCtx.resume():Promise.resolve();
+ resume.then(()=>{if(!soundOn||musicTimer)return;musicStep=0;musicTick();musicTimer=setInterval(musicTick,190);}).catch(()=>{});
+}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
 function audioReady(){
  try{
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -328,13 +352,13 @@ if(soundBtn){
   soundOn=!soundOn;
   setSoundLabel();
   if(soundOn){
-   // Resume again inside the direct tap gesture, then play a clear confirmation chime.
+   // Start music directly after the user's tap so iOS Safari permits playback.
+   startMusic();
    if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume().then(()=>{
-    tone(660,.16,'sine',.12,220);
-    setTimeout(()=>tone(880,.18,'sine',.10,120),110);
+    tone(660,.16,'sine',.12,220);setTimeout(()=>tone(880,.18,'sine',.10,120),110);
    }).catch(()=>{});
    else {tone(660,.16,'sine',.12,220);setTimeout(()=>tone(880,.18,'sine',.10,120),110);}
-  }
+  }else{stopMusic();}
  });
 }
 // iOS Safari may suspend WebAudio after app switching; unlock/resume on the next real touch.
