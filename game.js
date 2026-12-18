@@ -12,60 +12,33 @@ document.querySelectorAll('[data-key]').forEach(b=>{
 let running=false,score=0,stage=1,health=3,frame=0,player,shots=[],foes=[],drops=[],particles=[],boss=null;
 const ground=455, rnd=(a,b)=>Math.random()*(b-a)+a;
 let cam=0,levelLength=3400,notice='',noticeT=0,shake=0;
-// Lightweight synthesized sound effects (no external audio files required).
+// iPhone-friendly WebAudio engine: create/resume only from a direct user tap.
 let audioCtx=null, soundOn=false, musicTimer=null, musicStep=0;
-// Original synthesized 8-bit action soundtrack (no copyrighted recording).
 const melody=[659,784,988,784,698,880,1047,880,659,784,988,1175,1047,880,784,659];
-function musicVoice(freq,duration,volume,wave='square'){
- if(!audioCtx||audioCtx.state!=='running')return;
- try{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;
-  o.type=wave;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);
-  g.gain.linearRampToValueAtTime(volume,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
-  o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+duration+.02);
- }catch(e){}
-}
-function musicTick(){
- if(!soundOn||!audioCtx||audioCtx.state!=='running')return;
- const i=musicStep%16;musicVoice(melody[i],.16,.022,'square');
- if(i%4===0){const bass=[110,130.81,98,146.83][Math.floor(i/4)];musicVoice(bass,.34,.055,'triangle');
-  musicVoice(58,.10,.08,'sine');}
- if(i===4||i===12)musicVoice(185,.055,.018,'sawtooth');
- musicStep++;
-}
-function startMusic(){
- audioReady();if(!audioCtx)return;
- const resume=audioCtx.state==='suspended'?audioCtx.resume():Promise.resolve();
- resume.then(()=>{if(!soundOn||musicTimer)return;musicStep=0;musicTick();musicTimer=setInterval(musicTick,190);}).catch(()=>{});
-}
-function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
 function audioReady(){
- try{
-  const AC=window.AudioContext||window.webkitAudioContext;
-  if(!AC)return false;
-  if(!audioCtx)audioCtx=new AC();
-  if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
-  return true;
- }catch(e){return false;}
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;if(!audioCtx)audioCtx=new AC();return true;}catch(e){return false;}
 }
-function tone(freq=440,duration=.09,wave='square',volume=.07,slide=0){
- if(!soundOn||!audioCtx||audioCtx.state!=='running')return;
- try{
-  const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;
-  o.type=wave;o.frequency.setValueAtTime(freq,t);
-  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),t+duration);
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.012);
-  g.gain.exponentialRampToValueAtTime(.0001,t+duration);
-  o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+duration+.02);
+function voice(freq,dur,vol,wave='square',when){
+ if(!audioCtx)return;
+ try{const t=when??audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=wave;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);
+  g.gain.linearRampToValueAtTime(vol,t+.018);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+dur+.03);
  }catch(e){}
 }
-function sfx(name){if(!audioCtx||!soundOn)return;
- if(name==='jump'){tone(260,.16,'triangle',.055,380);}
- else if(name==='shot'){tone(150,.055,'square',.045,-75);tone(620,.035,'sawtooth',.012,-250);}
- else if(name==='enemy'){tone(105,.09,'square',.025,-45);}
- else if(name==='hit'){tone(95,.2,'sawtooth',.06,-55);}
- else if(name==='boom'){tone(70,.34,'sawtooth',.075,-50);tone(48,.24,'triangle',.04,-20);}
- else if(name==='boss'){tone(95,.28,'sawtooth',.05,120);tone(65,.4,'triangle',.04,-25);}
- else if(name==='power'){tone(520,.1,'sine',.04,250);tone(780,.15,'sine',.035,180);}
+function tone(freq=440,duration=.1,wave='square',volume=.07,slide=0){
+ if(!soundOn||!audioCtx||audioCtx.state!=='running')return;
+ const t=audioCtx.currentTime;voice(freq,duration,volume,wave,t);
+ if(slide) {try{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=wave;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),t+duration);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+duration+.02);}catch(e){}}
+}
+function musicTick(){if(!soundOn||!audioCtx||audioCtx.state!=='running')return;const i=musicStep%16,t=audioCtx.currentTime;
+ voice(melody[i],.17,.035,'square',t);if(i%4===0){voice([110,130.8,98,146.8][Math.floor(i/4)],.34,.075,'triangle',t);voice(58,.09,.045,'sine',t);}if(i===4||i===12)voice(185,.06,.025,'sawtooth',t);musicStep++;}
+function startMusic(){if(!soundOn||!audioCtx)return;if(musicTimer)clearInterval(musicTimer);musicStep=0;musicTick();musicTimer=setInterval(musicTick,190);}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
+function sfx(name){if(!soundOn||!audioCtx||audioCtx.state!=='running')return;
+ if(name==='jump'){tone(260,.18,'triangle',.08,380);}else if(name==='shot'){tone(125,.075,'sawtooth',.075,-80);tone(720,.035,'square',.025,-300);}
+ else if(name==='enemy'){tone(105,.11,'square',.05,-45);}else if(name==='hit'){tone(90,.22,'sawtooth',.085,-55);}
+ else if(name==='boom'){tone(68,.38,'sawtooth',.10,-50);tone(48,.28,'triangle',.07,-20);}else if(name==='boss'){tone(92,.3,'sawtooth',.08,120);tone(62,.45,'triangle',.07,-25);}else if(name==='power'){tone(520,.12,'sine',.06,250);tone(780,.17,'sine',.05,180);}
 }
 function reset(){
  player={x:85,y:ground-58,vx:0,vy:0,w:34,h:58,face:1,on:true,inv:0,weapon:1,cool:0,walk:0};
@@ -253,48 +226,40 @@ function drawBackground(){
  x.fillStyle='#172a25';x.beginPath();x.moveTo(0,ground+68);x.lineTo(W,ground+42);x.lineTo(W,H);x.lineTo(0,H);x.closePath();x.fill();
  for(let i=0;i<12;i++){let px=((i*112-cam*.8)%1200+1200)%1200-80;let y=ground+82+(i%3)*18; x.globalAlpha=.16;x.fillStyle='#a7bd72';x.beginPath();x.moveTo(px,y);x.lineTo(px+56,y-3);x.lineTo(px+72,y+5);x.lineTo(px+10,y+9);x.fill();x.globalAlpha=1;}
 }
+function drawAK(px,py,dir,scale=1){
+ // Cartoon AK-pattern rifle silhouette, drawn as game art (not a real-world schematic).
+ x.save();x.translate(px,py);x.scale(dir*scale,scale);
+ roundRect(0,0,34,6,2,'#242a27');rect(7,-3,24,3,'#59634d');rect(28,-2,13,2,'#343a32');
+ rect(2,1,10,5,'#81512d');rect(9,5,5,7,'#654126');
+ x.fillStyle='#67452a';x.beginPath();x.moveTo(13,5);x.lineTo(19,5);x.lineTo(17,18);x.lineTo(12,16);x.closePath();x.fill();
+ rect(15,-4,3,4,'#171d1c');rect(39,-1,3,3,'#171d1c');x.restore();
+}
 function drawEnemy(f){
- const a=f.x-cam, bob=Math.sin(f.anim)*2, heavy=f.type==='heavy';
- // shadow
+ const a=f.x-cam,bob=Math.sin(f.anim)*2,heavy=f.type==='heavy';
  x.globalAlpha=.25;x.beginPath();x.ellipse(a+18,ground-2,22,5,0,0,Math.PI*2);x.fillStyle='#000';x.fill();x.globalAlpha=1;
- // beveled 2.5D armor: dark extrusion, highlights and side shading
- roundRect(a-2,f.y+5,39,43,7,'#17232d');
- // boots, legs, armor
- rect(a+4, f.y+38+bob,11,9,'#1a2631');rect(a+22,f.y+38-bob,11,9,'#1a2631');
- rect(a+5,f.y+22,27,19,heavy?'#734b42':'#9ba99a');
- rect(a+2,f.y+9,32,19,heavy?'#a75a48':'#c3c8ad');
- rect(a+3,f.y+10,5,17,heavy?'#d77b5e':'#e2e4c8');rect(a+29,f.y+11,4,16,'#303b43');
- rect(a+7,f.y+28,22,3,'#ffffff30');
- rect(a+5,f.y+2,25,13,heavy?'#583b3a':'#596d66');
- rect(a+9,f.y+7,17,5,'#202e3b');rect(a+20,f.y+8,5,3,'#ff4b42');
- rect(a+(f.dir>0?25:-8),f.y+25,20,6,'#293c4a');
- if(heavy){rect(a+1,f.y+18,34,7,'#d48b54');}
- // tiny health pip for damaged units
- if(f.hp<(heavy?3:2)){rect(a+4,f.y-7,28,3,'#2a2525');rect(a+4,f.y-7,28*Math.max(0,f.hp)/(heavy?3:2),3,'#83e18c');}
+ // Cartoon human enemy soldier: helmet, face, vest, arms, trousers and boots.
+ const skin=heavy?'#b87552':'#d99a70',shirt=heavy?'#65433b':'#596b42',pants=heavy?'#343c48':'#354b3b';
+ rect(a+5,f.y+30+bob,10,15,pants);rect(a+21,f.y+30-bob,10,15,pants);
+ roundRect(a+2,f.y+42,14,6,2,'#20252b');roundRect(a+20,f.y+42,14,6,2,'#20252b');
+ roundRect(a+4,f.y+13,28,25,5,shirt);rect(a+8,f.y+17,20,5,'#87916a');rect(a+8,f.y+26,7,7,'#3b4a36');rect(a+21,f.y+26,7,7,'#3b4a36');
+ rect(a+1,f.y+18,7,19,skin);rect(a+28,f.y+18,7,19,skin);
+ roundRect(a+8,f.y+1,21,17,5,skin);roundRect(a+5,f.y-3,27,9,4,heavy?'#4d5148':'#626d4d');rect(a+9,f.y+5,18,3,'#242c2b');rect(a+12,f.y+7,3,2,'#e84c3f');
+ drawAK(a+(f.dir>0?29:7),f.y+26,f.dir,0.72);
+ if(f.hp<(heavy?3:2)){rect(a+4,f.y-9,28,3,'#2a2525');rect(a+4,f.y-9,28*Math.max(0,f.hp)/(heavy?3:2),3,'#83e18c');}
 }
 function drawPlayer(){
- if(!player)return;
- const px=player.x-cam,py=player.y,step=Math.sin(player.walk)*4;
+ if(!player)return;const px=player.x-cam,py=player.y,step=Math.sin(player.walk)*4;
  if(player.inv>0&&Math.floor(player.inv/5)%2===1)return;
  x.globalAlpha=.28;x.beginPath();x.ellipse(px+17,ground-2,23,5,0,0,Math.PI*2);x.fillStyle='#000';x.fill();x.globalAlpha=1;
- // beveled 2.5D commando suit with side extrusion and metallic highlights
- roundRect(px-3,py+1,38,56,7,'#101c2b');
- // legs animate when walking
- rect(px+5,py+42,11,13,'#172a3d');rect(px+20,py+42,11,13,'#172a3d');
- rect(px+4,py+53+step,13,5,'#111d2b');rect(px+20,py+53-step,13,5,'#111d2b');
- rect(px+5,py+20,25,25,'#e8a92f');rect(px+8,py+25,20,13,'#bd7c28');
- rect(px+6,py+21,5,22,'#ffe07a');rect(px+27,py+22,4,21,'#8b5527');rect(px+11,py+19,17,3,'#fff0a0');
- // head and helmet
- rect(px+7,py+4,23,19,'#d99b72');rect(px+4,py,29,8,'#f0c94e');
- rect(px+5,py+2,4,15,'#fff0a0');rect(px+27,py+3,5,14,'#8b6a2b');
- rect(px+19,py+10,13,5,'#1a3045');
- // backpack
- rect(px,py+21,7,19,'#526c42');
- // arms + rifle facing direction
- rect(px+(player.face>0?24:0),py+23,12,8,'#d99b72');
- const gunX=px+(player.face>0?31:-21);
- rect(gunX,py+24,31,7,'#182b3c');rect(gunX+(player.face>0?25:0),py+25,7,4,'#ffe16a');
- rect(gunX+7,py+31,7,5,'#394c5b');
+ // Cartoon commando with visible face, helmet, tactical vest, gloves and boots.
+ rect(px+5,py+39,10,15,'#26394c');rect(px+20,py+39,10,15,'#26394c');
+ rect(px+3,py+52+step,14,6,'#101a25');rect(px+19,py+52-step,14,6,'#101a25');
+ roundRect(px+4,py+19,27,25,5,'#c18a28');rect(px+7,py+22,21,17,'#687b43');rect(px+8,py+27,6,8,'#394c35');rect(px+20,py+27,6,8,'#394c35');
+ rect(px+1,py+23,7,18,'#d99b72');rect(px+27,py+22,7,18,'#d99b72');
+ roundRect(px+8,py+4,22,19,6,'#d99b72');rect(px+12,py+11,3,3,'#202a32');rect(px+23,py+11,3,3,'#202a32');rect(px+17,py+17,8,2,'#754b3b');
+ roundRect(px+4,py,31,9,4,'#d4a83c');rect(px+8,py+6,24,3,'#8b6c2b');rect(px+2,py+8,5,9,'#d4a83c');
+ rect(px,py+22,7,17,'#425a3c');
+ drawAK(px+(player.face>0?28:5),py+29,player.face,0.92);
 }
 function drawBoss(){
  if(!boss)return;
@@ -341,33 +306,19 @@ function draw(){
  x.restore();
 }
 const soundBtn=document.getElementById('soundToggle');
-function setSoundLabel(){
- if(soundBtn)soundBtn.textContent=soundOn?'🔊 SOUND ON':'🔇 SOUND OFF';
-}
-if(soundBtn){
- setSoundLabel();
- soundBtn.addEventListener('pointerdown',()=>{audioReady();},{passive:true});
- soundBtn.addEventListener('click',()=>{
-  audioReady();
-  soundOn=!soundOn;
-  setSoundLabel();
-  if(soundOn){
-   // Start music directly after the user's tap so iOS Safari permits playback.
-   startMusic();
-   if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume().then(()=>{
-    tone(660,.16,'sine',.12,220);setTimeout(()=>tone(880,.18,'sine',.10,120),110);
-   }).catch(()=>{});
-   else {tone(660,.16,'sine',.12,220);setTimeout(()=>tone(880,.18,'sine',.10,120),110);}
-  }else{stopMusic();}
- });
-}
-// iOS Safari may suspend WebAudio after app switching; unlock/resume on the next real touch.
-['pointerdown','touchstart'].forEach(evt=>document.addEventListener(evt,()=>{
- if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
-},{passive:true}));
-document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&audioCtx&&audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
-});
+function setSoundLabel(){if(soundBtn)soundBtn.textContent=soundOn?'🔊 SOUND ON':'🔇 SOUND OFF';}
+if(soundBtn){setSoundLabel();soundBtn.addEventListener('click',()=>{
+ soundOn=!soundOn;setSoundLabel();
+ if(soundOn){
+  if(audioReady()){
+   // resume() is invoked directly in the trusted click event for iOS Safari.
+   const resume=audioCtx.resume();
+   Promise.resolve(resume).then(()=>{if(!soundOn)return;voice(880,.22,.12,'sine');voice(660,.18,.10,'triangle');startMusic();}).catch(()=>{});
+  }
+ }else{stopMusic();}
+ });}
+['pointerdown','touchstart'].forEach(evt=>document.addEventListener(evt,()=>{if(soundOn&&audioCtx&&audioCtx.state==='suspended')audioCtx.resume().then(startMusic).catch(()=>{});},{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&soundOn&&audioCtx&&audioCtx.state==='suspended')audioCtx.resume().then(startMusic).catch(()=>{});});
 function loop(){if(running)update();draw();requestAnimationFrame(loop);}
 loop();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
