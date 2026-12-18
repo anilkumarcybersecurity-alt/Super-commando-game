@@ -13,17 +13,26 @@ let running=false,score=0,stage=1,health=3,frame=0,player,shots=[],foes=[],drops
 const ground=455, rnd=(a,b)=>Math.random()*(b-a)+a;
 let cam=0,levelLength=3400,notice='',noticeT=0,shake=0;
 // Lightweight synthesized sound effects (no external audio files required).
-let audioCtx=null, soundOn=true;
+let audioCtx=null, soundOn=false;
 function audioReady(){
- try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  if(!audioCtx)audioCtx=new AC();if(audioCtx.state==='suspended')audioCtx.resume();}catch(e){}
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return false;
+  if(!audioCtx)audioCtx=new AC();
+  if(audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+  return true;
+ }catch(e){return false;}
 }
-function tone(freq=440,duration=.09,wave='square',volume=.035,slide=0){
- if(!soundOn||!audioCtx)return;
- try{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;
-  o.type=wave;o.frequency.setValueAtTime(freq,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),t+duration);
-  g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.001,t+duration);
-  o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+duration+.01);}catch(e){}
+function tone(freq=440,duration=.09,wave='square',volume=.07,slide=0){
+ if(!soundOn||!audioCtx||audioCtx.state!=='running')return;
+ try{
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;
+  o.type=wave;o.frequency.setValueAtTime(freq,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(35,freq+slide),t+duration);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.012);
+  g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+duration+.02);
+ }catch(e){}
 }
 function sfx(name){if(!audioCtx||!soundOn)return;
  if(name==='jump'){tone(260,.16,'triangle',.055,380);}
@@ -88,11 +97,11 @@ function spawnBoss(){
 }
 function update(){
  frame++;
- player.vx=(keys.right?4.4:0)-(keys.left?4.4:0);
+ player.vx=(keys.right?4.8:0)-(keys.left?4.8:0);
  if(player.vx)player.face=Math.sign(player.vx);
  player.x=Math.max(0,Math.min(levelLength-100,player.x+player.vx));
  if(player.vx)player.walk+=Math.abs(player.vx)*.12;
- if(keys.jump&&player.on){player.vy=-16.2;player.on=false;sfx('jump');burst(player.x+16,ground-4,'#b9c98a',9);}
+ if(keys.jump&&player.on){player.vy=-18.0;player.on=false;sfx('jump');burst(player.x+16,ground-4,'#b9c98a',9);}
  player.vy+=.48;player.y+=player.vy;
  if(player.y+player.h>=ground){player.y=ground-player.h;player.vy=0;player.on=true;}
  if(keys.fire)shoot();
@@ -308,7 +317,33 @@ function draw(){
  x.restore();
 }
 const soundBtn=document.getElementById('soundToggle');
-if(soundBtn)soundBtn.addEventListener('click',()=>{audioReady();soundOn=!soundOn;soundBtn.textContent=soundOn?'🔊 SOUND':'🔇 MUTED';if(soundOn)tone(660,.1,'sine',.03,160);});
+function setSoundLabel(){
+ if(soundBtn)soundBtn.textContent=soundOn?'🔊 SOUND ON':'🔇 SOUND OFF';
+}
+if(soundBtn){
+ setSoundLabel();
+ soundBtn.addEventListener('pointerdown',()=>{audioReady();},{passive:true});
+ soundBtn.addEventListener('click',()=>{
+  audioReady();
+  soundOn=!soundOn;
+  setSoundLabel();
+  if(soundOn){
+   // Resume again inside the direct tap gesture, then play a clear confirmation chime.
+   if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume().then(()=>{
+    tone(660,.16,'sine',.12,220);
+    setTimeout(()=>tone(880,.18,'sine',.10,120),110);
+   }).catch(()=>{});
+   else {tone(660,.16,'sine',.12,220);setTimeout(()=>tone(880,.18,'sine',.10,120),110);}
+  }
+ });
+}
+// iOS Safari may suspend WebAudio after app switching; unlock/resume on the next real touch.
+['pointerdown','touchstart'].forEach(evt=>document.addEventListener(evt,()=>{
+ if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+},{passive:true}));
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&audioCtx&&audioCtx.state==='suspended')audioCtx.resume().catch(()=>{});
+});
 function loop(){if(running)update();draw();requestAnimationFrame(loop);}
 loop();
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));
