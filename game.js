@@ -48,7 +48,28 @@ function draw(){
  for(let i=0;i<24;i++){let px=((i*55-cam)%1050+1050)%1050;rect(px,ground+25,30,3,'#526b3d');}
  foes.forEach(f=>{let a=f.x-cam;rect(a,f.y, f.w,f.h,f.type==='heavy'?'#9e5942':'#b6b9a1');rect(a+5,f.y+8,22,9,'#263d47');rect(a+9,f.y+10,5,4,'#ff4d42');rect(a+4,f.y+f.h-5,10,7,'#1a2632');rect(a+20,f.y+f.h-5,10,7,'#1a2632');});
  if(boss){let a=boss.x-cam;rect(a,boss.y,boss.w,boss.h,'#823d3d');rect(a+12,boss.y+18,76,30,'#b66b4b');rect(a+24,boss.y+28,15,9,'#ffef8a');rect(a+62,boss.y+28,15,9,'#ffef8a');rect(a+22,boss.y+70,58,18,'#342b36');rect(560,70,300,12,'#222');rect(560,70,300*boss.hp/boss.max,12,'#ef5146');text('BOSS',560,60,15);}
- let px=player.x-cam;if(player.inv%10<7){rect(px,player.y+10,player.w,player.h-10,'#e5b34d');rect(px+5,player.y,24,20,'#d8a47e');rect(px+(player.face>0?20:2),player.y+5,12,6,'#263b52');rect(px+5,player.y+player.h-8,10,10,'#293447');rect(px+21,player.y+player.h-8,10,10,'#293447');rect(px+(player.face>0?28:-15),player.y+23,24,8,'#344c60');}
+ // High-contrast player sprite: draw last and keep visible during normal play.
+ if(player){
+   const px=player.x-cam, py=player.y;
+   if(player.inv<=0 || Math.floor(player.inv/5)%2===0){
+     // outline + boots
+     rect(px-3,py-3,40,60,'#101820');
+     rect(px+4,py+43,11,11,'#182638');
+     rect(px+21,py+43,11,11,'#182638');
+     // legs and body
+     rect(px+5,py+30,10,16,'#315b9a');
+     rect(px+20,py+30,10,16,'#315b9a');
+     rect(px+5,py+17,25,22,'#f2b632');
+     // head, helmet and face visor
+     rect(px+7,py+2,23,18,'#d99b72');
+     rect(px+4,py,29,8,'#e9c64f');
+     rect(px+19,py+8,13,5,'#172c46');
+     // arm and clearly visible rifle
+     rect(px+(player.face>0?25:-1),py+21,12,8,'#d99b72');
+     rect(px+(player.face>0?31:-20),py+23,31,7,'#172b3c');
+     rect(px+(player.face>0?56:-23),py+24,8,5,'#ffe16a');
+   }
+ }
  shots.forEach(s=>{let a=s.x-cam;rect(a,s.y,s.from==='p'?17:12,5,s.from==='p'?'#ffe66b':'#ff604e');});
  drops.forEach(d=>{let a=d.x-cam;rect(a,d.y,20,20,d.type==='heart'?'#e94e65':'#49d9f0');text(d.type==='heart'?'♥':'⚡',a,d.y+16,17);});
  particles.forEach(p=>{x.globalAlpha=Math.max(0,p.life/30);rect(p.x-cam,p.y,5,5,p.col);x.globalAlpha=1;});
