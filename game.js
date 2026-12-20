@@ -1,6 +1,7 @@
 (()=> {
 'use strict';
 const c=document.getElementById('game'),x=c.getContext('2d'),W=960,H=540;
+const commandoArt=new Image();commandoArt.src='./assets/commando_realistic.webp';
 const keys={left:false,right:false,jump:false,fire:false,crouch:false,aimUp:false,reload:false};
 document.querySelectorAll('[data-key]').forEach(b=>{
  const k=b.dataset.key;
@@ -292,57 +293,50 @@ function drawAK(px,py,dir,scale=1){
  x.strokeStyle='#b2bcb0';x.lineWidth=1;x.beginPath();x.moveTo(5,8);x.quadraticCurveTo(1,17,7,21);x.stroke();
  x.restore();
 }
+function drawCommandoSprite(worldCenter,top,height,facing=1,isEnemy=false){
+ const width=height*.806,left=worldCenter-cam-width*.36;
+ x.save();x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+ x.filter=isEnemy?'saturate(.72) hue-rotate(18deg) brightness(.82) contrast(1.08)':'saturate(1.04) contrast(1.06)';
+ if(facing<0){x.translate(left+width,0);x.scale(-1,1);x.drawImage(commandoArt,0,top,width,height);}
+ else{x.drawImage(commandoArt,left,top,width,height);}
+ x.restore();
+}
 function drawEnemy(f){
- const a=f.x-cam,bob=Math.sin(f.anim)*2,heavy=f.type==='heavy',skin=heavy?'#805744':'#a8795e',shirt=heavy?'#493b39':'#34483b',pants=heavy?'#30343a':'#293b32';
- x.globalAlpha=.28;x.beginPath();x.ellipse(a+18,ground-2,24,7,0,0,Math.PI*2);x.fillStyle='#000';x.fill();x.globalAlpha=1;
- // combat boots and articulated legs
+ const a=f.x-cam,bob=Math.sin(f.anim)*1.5,heavy=f.type==='heavy';
+ x.globalAlpha=.32;x.beginPath();x.ellipse(a+18,ground-2,27,7,0,0,Math.PI*2);x.fillStyle='#000';x.fill();x.globalAlpha=1;
+ if(commandoArt.complete&&commandoArt.naturalWidth){
+  drawCommandoSprite(f.x+18,ground-119+bob,119,f.dir<0?-1:1,true);
+  if(heavy){x.save();x.globalAlpha=.9;roundRect(a-4,ground-124,44,5,2,'#1b2526');roundRect(a-3,ground-123,42,3,2,'#d18b3d');x.restore();}
+  const max=heavy?3:2;
+  if(f.hp<max){roundRect(a-1,ground-133,40,5,2,'#10191c');roundRect(a,ground-132,38*Math.max(0,f.hp)/max,3,1,'#80e18c');}
+  return;
+ }
+ const skin=heavy?'#805744':'#a8795e',shirt=heavy?'#493b39':'#34483b',pants=heavy?'#30343a':'#293b32';
  roundRect(a+4,f.y+31+bob,13,14,3,pants);roundRect(a+21,f.y+31-bob,13,14,3,pants);
  roundRect(a+1,f.y+42+bob,17,7,3,'#171e22');roundRect(a+19,f.y+42-bob,17,7,3,'#171e22');
- roundRect(a+6,f.y+34+bob,9,6,2,'#596452');roundRect(a+22,f.y+34-bob,9,6,2,'#596452');
- // plate carrier, webbing and shoulder armour
  roundRect(a+2,f.y+14,34,27,6,shirt);roundRect(a+7,f.y+17,24,20,4,'#283a32');
- rect(a+10,f.y+20,4,13,'#718066');rect(a+25,f.y+20,3,13,'#718066');rect(a+18,f.y+18,3,18,'#a08a5d');
- roundRect(a,f.y+16,10,13,4,heavy?'#514c43':'#4c6048');roundRect(a+28,f.y+16,10,13,4,heavy?'#514c43':'#4c6048');
- // arms and gloves
- roundRect(a+1,f.y+24,8,13,3,shirt);roundRect(a+28,f.y+24,8,13,3,shirt);roundRect(a,f.y+34,9,6,2,'#202a27');roundRect(a+27,f.y+34,9,6,2,'#202a27');
- rect(a+14,f.y+10,9,7,skin);roundRect(a+9,f.y+1,20,17,5,skin);rect(a+12,f.y+7,6,3,'#172322');rect(a+22,f.y+7,5,3,'#172322');
- // ballistic helmet, NVG mount and face shadow
- roundRect(a+6,f.y-5,27,10,5,heavy?'#343c38':'#3f5947');roundRect(a+11,f.y-9,17,7,5,heavy?'#4c554a':'#64745a');rect(a+15,f.y-1,10,2,'#b8a36d');
- drawAK(a+(f.dir>0?29:7),f.y+27,f.dir,.82);
- if(f.hp<(heavy?3:2)){roundRect(a+3,f.y-15,30,4,2,'#17201e');roundRect(a+4,f.y-14,28*Math.max(0,f.hp)/(heavy?3:2),2,1,'#83e18c');}
+ rect(a+14,f.y+10,9,7,skin);roundRect(a+9,f.y+1,20,17,5,skin);
+ roundRect(a+6,f.y-5,27,10,5,'#3f5947');roundRect(a+11,f.y-9,17,7,5,'#64745a');drawAK(a+(f.dir>0?29:7),f.y+27,f.dir,.82);
 }
 function drawPlayer(){
- if(!player)return;const px=player.x-cam,py=player.y,step=player.crouch?0:Math.sin(player.walk)*4,low=player.crouch?12:0;
+ if(!player)return;const px=player.x-cam,jumpHeight=(ground-player.h)-player.y;
  if(player.inv>0&&Math.floor(player.inv/5)%2===1)return;
- x.globalAlpha=.32;x.beginPath();x.ellipse(px+19,ground-2,27,7,0,0,Math.PI*2);x.fillStyle='#000';x.fill();x.globalAlpha=1;
- // Boots, reinforced trousers and knee pads
+ x.globalAlpha=.32;x.beginPath();x.ellipse(px+19,ground-2,29,7,0,0,Math.PI*2);x.fillStyle='#000';x.fill();x.globalAlpha=1;
+ if(commandoArt.complete&&commandoArt.naturalWidth){
+  const h=player.crouch?112:132,top=ground-h-jumpHeight;
+  drawCommandoSprite(player.x+19,top,h,player.face,false);
+  // Warm muzzle bloom at the rifle tip makes automatic fire readable on small screens.
+  if(keys.fire&&player.cool>6){const mx=player.face>0?px+82:px-48,my=top+35;x.save();const g=x.createRadialGradient(mx,my,1,mx,my,19);g.addColorStop(0,'#fffbd0');g.addColorStop(.35,'#ffca55');g.addColorStop(1,'#ff762000');x.fillStyle=g;x.beginPath();x.arc(mx,my,19,0,Math.PI*2);x.fill();x.restore();}
+  return;
+ }
+ const py=player.y,step=player.crouch?0:Math.sin(player.walk)*4,low=player.crouch?12:0;
  roundRect(px+5,py+39+step-low,13,14,3,'#182a2b');roundRect(px+21,py+39-step-low,13,14,3,'#182a2b');
- roundRect(px+6,py+43+step-low,11,6,2,'#596b56');roundRect(px+22,py+43-step-low,11,6,2,'#596b56');
  roundRect(px+1,py+51+step-low,18,7,3,'#111a20');roundRect(px+19,py+51-step-low,18,7,3,'#111a20');
- rect(px+4,py+52+step-low,11,2,'#a5b0a2');rect(px+22,py+52-step-low,10,2,'#a5b0a2');
- // Tactical plate carrier and layered fabric shading
- const bodyY=py+18-low*.35;
- roundRect(px+3,bodyY,33,28,7,'#263a32');roundRect(px+6,bodyY+3,27,22,5,'#52644b');
+ const bodyY=py+18-low*.35;roundRect(px+3,bodyY,33,28,7,'#263a32');roundRect(px+6,bodyY+3,27,22,5,'#52644b');
  roundRect(px+10,bodyY+4,19,19,4,'#303e39');rect(px+12,bodyY+6,4,14,'#81906d');rect(px+25,bodyY+6,3,14,'#81906d');
- rect(px+18,bodyY+3,3,22,'#b59b63');roundRect(px+7,bodyY+22,9,7,2,'#26342e');roundRect(px+24,bodyY+22,9,7,2,'#26342e');
- // Shoulder armour and radio pouch
- roundRect(px,bodyY+2,10,14,4,'#3e5547');roundRect(px+29,bodyY+2,10,14,4,'#3e5547');roundRect(px-3,bodyY+7,7,16,3,'#354a3c');
- // Neck, arms and gloves
- rect(px+15,py+15-low*.3,9,7,'#a97558');const armSwing=player.crouch?0:Math.sin(player.walk)*4,recoil=player.recoil>0?3:0;
- roundRect(px+1,bodyY+6+armSwing,9,17,4,'#455b48');roundRect(px+1,bodyY+18+armSwing,10,7,3,'#202b2a');
- roundRect(px+29,bodyY+5-recoil,10,16,4,'#455b48');roundRect(px+30,bodyY+17-recoil,10,7,3,'#202b2a');
- rect(px+3,bodyY+8+armSwing,5,8,'#a97558');rect(px+32,bodyY+7-recoil,5,8,'#a97558');
- // Face, balaclava shadow, goggles and helmet
- roundRect(px+9,py+4-low*.25,22,19,6,'#a97558');roundRect(px+10,py+10-low*.25,20,8,3,'#293638');
- roundRect(px+11,py+9-low*.25,8,5,2,'#9bc2bd');roundRect(px+22,py+9-low*.25,8,5,2,'#9bc2bd');rect(px+19,py+10-low*.25,3,4,'#172526');
+ rect(px+15,py+15-low*.3,9,7,'#a97558');roundRect(px+9,py+4-low*.25,22,19,6,'#a97558');
  roundRect(px+5,py-2-low*.25,31,12,5,'#263d32');roundRect(px+10,py-7-low*.25,22,10,6,'#4b6250');
- rect(px+7,py+6-low*.25,29,3,'#172623');roundRect(px+17,py-3-low*.25,8,3,2,'#b2aa80');
- // Backpack, shoulder straps and side pouch
- roundRect(px-5,bodyY+1,9,23,3,'#293e35');rect(px-3,bodyY+5,5,13,'#728065');roundRect(px+31,bodyY+1,7,10,3,'#34483a');
- // Rifle held at the ready; barrel follows facing direction
  drawAK(px+(player.face>0?29:5),py+29-low*.25,player.face,1.02);
- // Directional muzzle flash and tracer bloom
- if(keys.fire&&player.cool>8){x.save();x.globalAlpha=.95;x.shadowBlur=18;x.shadowColor='#ffbd56';x.fillStyle='#fff5c2';x.beginPath();const mx=px+(player.face>0?91:-42);x.moveTo(mx,py+25-low*.25);x.lineTo(mx+player.face*17,py+19-low*.25);x.lineTo(mx+player.face*12,py+29-low*.25);x.lineTo(mx+player.face*18,py+34-low*.25);x.fill();x.restore();}
 }
 function drawBoss(){
  if(!boss)return;
