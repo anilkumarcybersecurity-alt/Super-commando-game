@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#081525">
 <link rel="manifest" href="manifest.webmanifest">
-<title>Super Commando V20: Ultimate Edition</title>
+<title>Super Commando V30: Tactical Edition</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#071321;color:#fff;font-family:system-ui,Arial;touch-action:none;overscroll-behavior:none}
 #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#071321,#102c3c)}
@@ -23,16 +23,26 @@ h1{margin:0 0 8px;font-size:clamp(27px,7vw,42px);color:#ffd76a}p{color:#c8dce4;l
 .ctrl.fire{background:#a83228dd;width:72px;height:72px}.ctrl.jump{background:#247b79dd}
 .small{font-size:12px;color:#a9c5d2}
 @media (orientation:portrait){#rotate{display:block}}#rotate{display:none;position:fixed;inset:auto 0 104px;text-align:center;color:#fff8;font-size:12px;pointer-events:none}
+
+#ammoHud{font-size:12px;color:#ffe39a;align-self:center}
+#stick{width:clamp(104px,17vh,138px);height:clamp(104px,17vh,138px);border-radius:50%;border:2px solid #e6f4ef66;background:radial-gradient(circle at 35% 28%,#9fb7ad55,#132c3bc9 70%);box-shadow:inset 0 4px 16px #0008,0 5px 18px #0005;position:relative;touch-action:none;pointer-events:auto}
+#stickNub{position:absolute;left:31%;top:31%;width:38%;height:38%;border-radius:50%;background:linear-gradient(145deg,#dce9e3dd,#647b7be8);border:2px solid #ffffffaa;box-shadow:0 4px 12px #0009;pointer-events:none}
+.actions{gap:clamp(5px,1.1vw,12px)}
+.ctrl{background:linear-gradient(145deg,#29485bdc,#0b1b2bdc);box-shadow:0 4px 12px #0008,inset 0 1px 1px #ffffff44;border-color:#d5e7e888}
+.ctrl.fire{font-size:clamp(12px,2.4vh,17px);background:linear-gradient(145deg,#d04d35,#711d25);box-shadow:0 4px 16px #0009,inset 0 1px 2px #ffffff55}
+.ctrl.jump{background:linear-gradient(145deg,#398d82,#164b50)}
+@media(orientation:portrait){#stick{opacity:.55}.actions{opacity:.55}}
+
 </style>
 </head>
 <body>
 <div id="wrap"><canvas id="game" width="960" height="540"></canvas></div>
-<div id="hud"><span id="stage">STAGE 1 / 10</span><span id="score">SCORE 0</span><span id="health">❤❤❤</span><button id="weaponToggle" type="button">⚔ AK RIFLE</button><button id="pauseToggle" type="button">Ⅱ PAUSE</button><button id="soundToggle" type="button">🔇 SOUND OFF</button></div>
+<div id="hud"><span id="stage">STAGE 1 / 10</span><span id="score">SCORE 0</span><span id="health">❤❤❤</span><span id="ammoHud">AMMO 30 / 120</span><button id="weaponToggle" type="button">⚔ AK RIFLE</button><button id="pauseToggle" type="button">Ⅱ PAUSE</button><button id="soundToggle" type="button">🔇 SOUND OFF</button></div>
 <div id="rotate">↻ ROTATE YOUR IPHONE<br><span class="small">Turn your phone sideways for full-screen gameplay.</span></div>
 <div id="controls">
- <div class="pad"><button class="ctrl" data-key="left">◀</button><button class="ctrl" data-key="right">▶</button></div>
- <div class="actions"><button class="ctrl jump" data-key="jump">⬆</button><button class="ctrl fire" data-key="fire">●</button></div>
+ <div class="pad"><div id="stick" aria-label="Movement joystick"><div id="stickNub"></div></div></div>
+ <div class="actions"><button class="ctrl" data-key="aimUp">⌃</button><button class="ctrl jump" data-key="jump">⬆</button><button class="ctrl" data-key="crouch">▾</button><button class="ctrl" data-key="reload">↻</button><button class="ctrl fire" data-key="fire">FIRE</button></div>
 </div>
-<div id="overlay"><div class="panel"><h1>SUPER COMMANDO V20</h1><p>ULTIMATE EDITION<br>10 missions • Cartoon commando • 10 boss battles • Power-ups</p><p class="small">Move ◀ ▶ &nbsp; Jump ⬆ &nbsp; Fire ●<br>Switch weapons with ⚔ • Pause anytime • Defeat all 10 bosses!</p><button class="btn" id="start">START MISSION</button><p class="small">Single player • Offline-ready after first load</p></div></div>
+<div id="overlay"><div class="panel"><h1>SUPER COMMANDO V30</h1><p>TACTICAL EDITION<br>10 missions • Tactical commando • 10 boss battles • 3 weapons • Checkpoints</p><p class="small">Move with joystick • Aim ↑ / ↓ • Fire • Jump • Crouch<br>Switch weapons with ⚔ • Reload • Defeat all 10 bosses!</p><button class="btn" id="start">START MISSION</button><p class="small">Single player • Offline-ready after first load</p></div></div>
 <script src="game.js"></script>
 </body></html>
