@@ -46,7 +46,7 @@ function reset(){
  levelLength=3000+stage*450;
  for(let i=0;i<9+stage*3;i++){
   const xx=350+i*235+rnd(-45,45);
-  foes.push({x:xx,home:xx,y:ground-48,w:36,h:48,hp:stage===3?3:2,
+  foes.push({x:xx,home:xx,y:ground-48,w:36,h:48,hp:stage>=4?4:stage===3?3:2,
    cd:rnd(45,110),type:i%4===0?'heavy':'scout',dir:Math.random()<.5?-1:1,
    speed:i%4===0?1.0:1.5,alert:false,anim:rnd(0,6)});
  }
@@ -84,12 +84,13 @@ function endScreen(title){
  document.getElementById('start').textContent='PLAY AGAIN';
 }
 function nextStage(){
- if(stage<3){stage++;reset();notice='STAGE '+stage;noticeT=120;}
+ if(stage<5){stage++;reset();notice='STAGE '+stage;noticeT=120;}
  else{running=false;endScreen('MISSION COMPLETE!');}
 }
 function spawnBoss(){
- boss={x:levelLength-300,y:ground-145,w:124,h:140,hp:stage===1?30:stage===2?42:58,
- max:stage===1?30:stage===2?42:58,cd:55,phase:0,anim:0,dir:-1};
+ const bossHP=[34,46,60,76,95][stage-1]||95;
+ boss={x:levelLength-300,y:ground-145,w:124,h:140,hp:bossHP,
+ max:bossHP,cd:55,phase:0,anim:0,dir:-1};
  notice='⚠ BOSS INCOMING';noticeT=120;shake=8;sfx('boss');
 }
 function update(){
@@ -180,7 +181,7 @@ function update(){
  drops=drops.filter(d=>!d.got);
  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.13;p.life--;});
  particles=particles.filter(p=>p.life>0);
- if(!boss&&player.x>levelLength-240&&stage<=3)nextStage();
+ if(!boss&&player.x>levelLength-240&&stage<=5)nextStage();
  cam=Math.max(0,Math.min(levelLength-W,player.x-300));
  document.getElementById('score').textContent='SCORE '+score;
  document.getElementById('stage').textContent='STAGE '+stage;
@@ -190,8 +191,8 @@ function update(){
 }
 function drawBackground(){
  const sky=x.createLinearGradient(0,0,0,H);
- sky.addColorStop(0,stage===3?'#180f2e':stage===2?'#39233d':'#142d50');
- sky.addColorStop(.62,stage===3?'#70434a':stage===2?'#9a6652':'#4c7c70');
+ sky.addColorStop(0,stage>=5?'#11182f':stage>=4?'#1c2440':stage===3?'#180f2e':stage===2?'#39233d':'#142d50');
+ sky.addColorStop(.62,stage>=5?'#80534c':stage>=4?'#596b70':stage===3?'#70434a':stage===2?'#9a6652':'#4c7c70');
  sky.addColorStop(1,'#263c3c');x.fillStyle=sky;x.fillRect(0,0,W,H);
  // soft moon / sun and drifting clouds
  x.globalAlpha=.22;x.fillStyle=stage===3?'#ff8c7a':'#ffe7a2';x.beginPath();x.arc(790,115,42,0,Math.PI*2);x.fill();x.globalAlpha=1;
@@ -215,6 +216,17 @@ function drawBackground(){
   const h=65+(i%4)*24;
   rect(px,ground-h,10,h,'#174d43');rect(px+4,ground-h-18,4,24,'#237057');
   if(i%2===0){rect(px-13,ground-h+22,13,6,'#1c604b');rect(px+10,ground-h+34,12,6,'#1c604b');}
+ }
+ // Distant military vehicles add depth to the battlefield across later stages.
+ if(stage>=2){
+  const vx=((720-cam*.34+frame*.12)%1180+1180)%1180-100;
+  x.globalAlpha=.55;roundRect(vx,ground-54,88,28,7,'#263a3a');roundRect(vx+15,ground-67,40,20,6,'#40564b');
+  rect(vx+48,ground-63,38,5,'#263a3a');x.fillStyle='#182b2c';x.beginPath();x.arc(vx+20,ground-20,9,0,Math.PI*2);x.arc(vx+67,ground-20,9,0,Math.PI*2);x.fill();x.globalAlpha=1;
+ }
+ if(stage>=3){
+  const hx=((1040-cam*.2+frame*.45)%1400+1400)%1400-120;
+  x.globalAlpha=.45;roundRect(hx,ground-205,78,20,9,'#263b45');roundRect(hx+54,ground-201,28,12,6,'#344d58');
+  rect(hx+27,ground-211,4,7,'#1a2c35');rect(hx-5,ground-214,100,3,'#1b2d35');rect(hx+8,ground-185,3,22,'#1b2d35');x.globalAlpha=1;
  }
  // ground, layered dirt and road details
  rect(0,ground,W,H-ground,'#344b37');rect(0,ground,W,9,'#b49a5c');
