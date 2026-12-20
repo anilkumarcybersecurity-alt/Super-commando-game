@@ -2,6 +2,8 @@
 'use strict';
 const c=document.getElementById('game'),x=c.getContext('2d'),W=960,H=540;
 const commandoArt=new Image();commandoArt.src='./assets/commando_realistic.webp';
+const actionSheet=new Image();actionSheet.src='./assets/commando_actions_v32.png';
+const ACTION_FRAME_W=384,ACTION_FRAME_H=512;
 const keys={left:false,right:false,jump:false,fire:false,crouch:false,aimUp:false,reload:false};
 document.querySelectorAll('[data-key]').forEach(b=>{
  const k=b.dataset.key;
@@ -90,7 +92,8 @@ function shoot(){
  const pellets=player.weapon===3?3:1; for(let j=0;j<pellets;j++)shots.push({x:player.x+player.w/2+player.face*27,y:player.y+(player.crouch?34:27)+(keys.aimUp?-17:0)+(j-(pellets-1)/2)*5,
   vx:player.face*(player.weapon===2?15:player.weapon===3?11:12),vy:(keys.aimUp?-3.1:0)+(player.weapon===3?(j-1)*1.15:0),from:'p',life:90,damage:player.weapon===2?1:player.weapon===3?2:1,
   color:player.weapon===2?'#62eaff':player.weapon===3?'#ffb36b':'#ffe16a'});
- burst(player.x+player.w/2+player.face*28,player.y+28,'#ffe16a',2);
+ burst(player.x+player.w/2+player.face*28,player.y+28,'#ffe16a',3);
+ for(let k=0;k<2;k++)particles.push({x:player.x+player.w/2,y:player.y+25,vx:-player.face*rnd(1,2.8),vy:rnd(-2,-.5),life:24,max:24,col:'#c99b50',size:2});
 }
 function hurt(){
  if(player.inv>0)return;
@@ -123,7 +126,7 @@ function update(){
  if(player.vx)player.face=Math.sign(player.vx);
  player.x=Math.max(0,Math.min(levelLength-100,player.x+player.vx));
  if(player.vx)player.walk+=Math.abs(player.vx)*.18;
- player.aim+=(player.aimTarget-player.aim)*.18; if(player.recoil>0)player.recoil--;
+ player.aimTarget=keys.aimUp?-1:0;player.aim+=(player.aimTarget-player.aim)*.18; if(player.recoil>0)player.recoil--;
  if(keys.jump&&player.on){player.vy=-18.0;player.on=false;sfx('jump');burst(player.x+16,ground-4,'#b9c98a',9);}
  player.vy+=.48;player.y+=player.vy;
  if(player.y+player.h>=ground){player.y=ground-player.h;player.vy=0;player.on=true;}
@@ -293,19 +296,23 @@ function drawAK(px,py,dir,scale=1){
  x.strokeStyle='#b2bcb0';x.lineWidth=1;x.beginPath();x.moveTo(5,8);x.quadraticCurveTo(1,17,7,21);x.stroke();
  x.restore();
 }
-function drawCommandoSprite(worldCenter,top,height,facing=1,isEnemy=false){
- const width=height*.806,left=worldCenter-cam-width*.36;
+function drawCommandoSprite(worldCenter,top,height,facing=1,isEnemy=false,frameIndex=0){
+ const width=height*.75,left=worldCenter-cam-width*.5;
  x.save();x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
- x.filter=isEnemy?'saturate(.72) hue-rotate(18deg) brightness(.82) contrast(1.08)':'saturate(1.04) contrast(1.06)';
- if(facing<0){x.translate(left+width,0);x.scale(-1,1);x.drawImage(commandoArt,0,top,width,height);}
- else{x.drawImage(commandoArt,left,top,width,height);}
+ x.filter=isEnemy?'saturate(.68) hue-rotate(16deg) brightness(.78) contrast(1.12)':'saturate(1.05) contrast(1.08)';
+ const useSheet=actionSheet.complete&&actionSheet.naturalWidth>=ACTION_FRAME_W*4;
+ const sheetFrame=Math.max(0,Math.min(7,frameIndex));
+ const source=useSheet?actionSheet:commandoArt;
+ if(facing<0){x.translate(left+width,0);x.scale(-1,1);if(useSheet)x.drawImage(source,(sheetFrame%4)*ACTION_FRAME_W,Math.floor(sheetFrame/4)*ACTION_FRAME_H,ACTION_FRAME_W,ACTION_FRAME_H,0,top,width,height);else x.drawImage(source,0,top,width,height);}
+ else{if(useSheet)x.drawImage(source,(sheetFrame%4)*ACTION_FRAME_W,Math.floor(sheetFrame/4)*ACTION_FRAME_H,ACTION_FRAME_W,ACTION_FRAME_H,left,top,width,height);else x.drawImage(source,left,top,width,height);}
  x.restore();
 }
 function drawEnemy(f){
  const a=f.x-cam,bob=Math.sin(f.anim)*1.5,heavy=f.type==='heavy';
  x.globalAlpha=.32;x.beginPath();x.ellipse(a+18,ground-2,27,7,0,0,Math.PI*2);x.fillStyle='#000';x.fill();x.globalAlpha=1;
  if(commandoArt.complete&&commandoArt.naturalWidth){
-  drawCommandoSprite(f.x+18,ground-119+bob,119,f.dir<0?-1:1,true);
+  const enemyFrame=(f.alert&&Math.floor(f.anim*2)%3===0)?6:(Math.floor(f.anim*1.3)%2?1:0);
+  drawCommandoSprite(f.x+18,ground-132+bob,132,f.dir<0?-1:1,true,enemyFrame===6?0:enemyFrame);
   if(heavy){x.save();x.globalAlpha=.9;roundRect(a-4,ground-124,44,5,2,'#1b2526');roundRect(a-3,ground-123,42,3,2,'#d18b3d');x.restore();}
   const max=heavy?3:2;
   if(f.hp<max){roundRect(a-1,ground-133,40,5,2,'#10191c');roundRect(a,ground-132,38*Math.max(0,f.hp)/max,3,1,'#80e18c');}
@@ -322,11 +329,17 @@ function drawPlayer(){
  if(!player)return;const px=player.x-cam,jumpHeight=(ground-player.h)-player.y;
  if(player.inv>0&&Math.floor(player.inv/5)%2===1)return;
  x.globalAlpha=.32;x.beginPath();x.ellipse(px+19,ground-2,29,7,0,0,Math.PI*2);x.fillStyle='#000';x.fill();x.globalAlpha=1;
- if(commandoArt.complete&&commandoArt.naturalWidth){
-  const h=player.crouch?112:132,top=ground-h-jumpHeight;
-  drawCommandoSprite(player.x+19,top,h,player.face,false);
-  // Warm muzzle bloom at the rifle tip makes automatic fire readable on small screens.
-  if(keys.fire&&player.cool>6){const mx=player.face>0?px+82:px-48,my=top+35;x.save();const g=x.createRadialGradient(mx,my,1,mx,my,19);g.addColorStop(0,'#fffbd0');g.addColorStop(.35,'#ffca55');g.addColorStop(1,'#ff762000');x.fillStyle=g;x.beginPath();x.arc(mx,my,19,0,Math.PI*2);x.fill();x.restore();}
+ if((actionSheet.complete&&actionSheet.naturalWidth)|| (commandoArt.complete&&commandoArt.naturalWidth)){
+  const crouched=player.crouch, h=crouched?120:142,top=ground-h-jumpHeight;
+  let frameIndex=0;
+  if(player.reloadT>0)frameIndex=7;
+  else if(crouched)frameIndex=4;
+  else if(keys.fire&&player.cool>5)frameIndex=6;
+  else if(!player.on)frameIndex=2;
+  else if(Math.abs(player.vx)>.1)frameIndex=(Math.floor(player.walk/2)%2)?1:3;
+  drawCommandoSprite(player.x+19,top,h,player.face,false,frameIndex);
+  // Warm muzzle bloom and brief recoil flash over the animated firing pose.
+  if(keys.fire&&player.cool>5){const mx=player.face>0?px+79:px-49,my=top+42;x.save();const g=x.createRadialGradient(mx,my,1,mx,my,23);g.addColorStop(0,'#fffbd0');g.addColorStop(.32,'#ffca55');g.addColorStop(1,'#ff762000');x.fillStyle=g;x.beginPath();x.arc(mx,my,23,0,Math.PI*2);x.fill();x.restore();}
   return;
  }
  const py=player.y,step=player.crouch?0:Math.sin(player.walk)*4,low=player.crouch?12:0;
