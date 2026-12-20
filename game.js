@@ -227,39 +227,73 @@ function drawBackground(){
  for(let i=0;i<12;i++){let px=((i*112-cam*.8)%1200+1200)%1200-80;let y=ground+82+(i%3)*18; x.globalAlpha=.16;x.fillStyle='#a7bd72';x.beginPath();x.moveTo(px,y);x.lineTo(px+56,y-3);x.lineTo(px+72,y+5);x.lineTo(px+10,y+9);x.fill();x.globalAlpha=1;}
 }
 function drawAK(px,py,dir,scale=1){
- // Cartoon AK-pattern rifle silhouette, drawn as game art (not a real-world schematic).
+ // Stylized cartoon AK-pattern game prop: bold silhouette, wood furniture and metallic highlights.
  x.save();x.translate(px,py);x.scale(dir*scale,scale);
- roundRect(0,0,34,6,2,'#242a27');rect(7,-3,24,3,'#59634d');rect(28,-2,13,2,'#343a32');
- rect(2,1,10,5,'#81512d');rect(9,5,5,7,'#654126');
- x.fillStyle='#67452a';x.beginPath();x.moveTo(13,5);x.lineTo(19,5);x.lineTo(17,18);x.lineTo(12,16);x.closePath();x.fill();
- rect(15,-4,3,4,'#171d1c');rect(39,-1,3,3,'#171d1c');x.restore();
+ // stock and receiver
+ roundRect(-7,-2,13,8,2,'#704326');rect(-5,-1,9,2,'#b47a3d');
+ roundRect(5,-5,29,10,3,'#242c2b');rect(9,-3,18,3,'#66705e');rect(12,1,14,2,'#101a1b');
+ // barrel, muzzle and gas tube
+ rect(30,-3,18,3,'#161e20');rect(46,-4,4,5,'#8b948b');rect(18,-8,12,2,'#353e3b');
+ // handguard ribs and magazine
+ for(let i=0;i<4;i++)rect(12+i*4,-4,2,2,'#a2a58c');
+ x.fillStyle='#79502e';x.beginPath();x.moveTo(18,4);x.lineTo(26,4);x.lineTo(23,20);x.lineTo(17,17);x.closePath();x.fill();
+ rect(19,7,3,8,'#a56d3c');rect(7,7,5,3,'#303936');
+ // sight and small highlight
+ rect(7,-9,3,4,'#161e20');rect(39,-6,3,3,'#171d1e');rect(27,-2,5,1,'#c2c9b2');
+ x.restore();
 }
 function drawEnemy(f){
  const a=f.x-cam,bob=Math.sin(f.anim)*2,heavy=f.type==='heavy';
- x.globalAlpha=.25;x.beginPath();x.ellipse(a+18,ground-2,22,5,0,0,Math.PI*2);x.fillStyle='#000';x.fill();x.globalAlpha=1;
- // Cartoon human enemy soldier: helmet, face, vest, arms, trousers and boots.
- const skin=heavy?'#b87552':'#d99a70',shirt=heavy?'#65433b':'#596b42',pants=heavy?'#343c48':'#354b3b';
- rect(a+5,f.y+30+bob,10,15,pants);rect(a+21,f.y+30-bob,10,15,pants);
- roundRect(a+2,f.y+42,14,6,2,'#20252b');roundRect(a+20,f.y+42,14,6,2,'#20252b');
- roundRect(a+4,f.y+13,28,25,5,shirt);rect(a+8,f.y+17,20,5,'#87916a');rect(a+8,f.y+26,7,7,'#3b4a36');rect(a+21,f.y+26,7,7,'#3b4a36');
- rect(a+1,f.y+18,7,19,skin);rect(a+28,f.y+18,7,19,skin);
- roundRect(a+8,f.y+1,21,17,5,skin);roundRect(a+5,f.y-3,27,9,4,heavy?'#4d5148':'#626d4d');rect(a+9,f.y+5,18,3,'#242c2b');rect(a+12,f.y+7,3,2,'#e84c3f');
- drawAK(a+(f.dir>0?29:7),f.y+26,f.dir,0.72);
- if(f.hp<(heavy?3:2)){rect(a+4,f.y-9,28,3,'#2a2525');rect(a+4,f.y-9,28*Math.max(0,f.hp)/(heavy?3:2),3,'#83e18c');}
+ x.globalAlpha=.25;x.beginPath();x.ellipse(a+18,ground-2,23,6,0,0,Math.PI*2);x.fillStyle='#000';x.fill();x.globalAlpha=1;
+ const skin=heavy?'#b87552':'#d99a70',shirt=heavy?'#60423b':'#526d43',pants=heavy?'#343c48':'#354b3b';
+ // articulated boots and legs
+ rect(a+5,f.y+31+bob,11,13,pants);rect(a+21,f.y+31-bob,11,13,pants);
+ roundRect(a+1,f.y+42+bob,16,7,3,'#20252b');roundRect(a+19,f.y+42-bob,16,7,3,'#20252b');
+ rect(a+4,f.y+43,8,2,'#6b7472');rect(a+22,f.y+43,8,2,'#6b7472');
+ // torso armour, shoulder pads and webbing
+ roundRect(a+3,f.y+14,30,25,6,shirt);roundRect(a+1,f.y+15,9,12,4,heavy?'#554c45':'#657d50');roundRect(a+27,f.y+15,9,12,4,heavy?'#554c45':'#657d50');
+ roundRect(a+8,f.y+18,20,18,4,'#35483c');rect(a+10,f.y+20,4,13,'#82906a');rect(a+23,f.y+20,3,13,'#82906a');
+ rect(a+15,f.y+18,3,18,'#c4a66a');rect(a+19,f.y+18,2,18,'#182b2a');
+ // arms, gloves and neck
+ rect(a+1,f.y+23,7,13,skin);rect(a+28,f.y+23,7,13,skin);roundRect(a,f.y+33,9,6,2,'#303b38');roundRect(a+27,f.y+33,9,6,2,'#303b38');
+ rect(a+14,f.y+10,8,7,skin);
+ // face, ears, eyes, nose and helmet with brim
+ roundRect(a+9,f.y+1,19,17,5,skin);rect(a+7,f.y+7,3,7,skin);rect(a+27,f.y+7,3,7,skin);
+ rect(a+13,f.y+7,3,2,'#172126');rect(a+22,f.y+7,3,2,'#172126');rect(a+18,f.y+9,2,4,'#a86448');rect(a+15,f.y+14,9,2,'#6f3e36');
+ roundRect(a+6,f.y-5,27,10,5,heavy?'#3e5147':'#68794f');roundRect(a+11,f.y-9,17,7,5,heavy?'#536a58':'#8a9b61');
+ rect(a+15,f.y-1,10,2,'#d1bd79');
+ // rifle, angled slightly with the enemy's facing direction
+ drawAK(a+(f.dir>0?29:7),f.y+27,f.dir,.78);
+ if(f.hp<(heavy?3:2)){roundRect(a+3,f.y-15,30,4,2,'#20252b');roundRect(a+4,f.y-14,28*Math.max(0,f.hp)/(heavy?3:2),2,1,'#83e18c');}
 }
 function drawPlayer(){
  if(!player)return;const px=player.x-cam,py=player.y,step=Math.sin(player.walk)*4;
  if(player.inv>0&&Math.floor(player.inv/5)%2===1)return;
- x.globalAlpha=.28;x.beginPath();x.ellipse(px+17,ground-2,23,5,0,0,Math.PI*2);x.fillStyle='#000';x.fill();x.globalAlpha=1;
- // Cartoon commando with visible face, helmet, tactical vest, gloves and boots.
- rect(px+5,py+39,10,15,'#26394c');rect(px+20,py+39,10,15,'#26394c');
- rect(px+3,py+52+step,14,6,'#101a25');rect(px+19,py+52-step,14,6,'#101a25');
- roundRect(px+4,py+19,27,25,5,'#c18a28');rect(px+7,py+22,21,17,'#687b43');rect(px+8,py+27,6,8,'#394c35');rect(px+20,py+27,6,8,'#394c35');
- rect(px+1,py+23,7,18,'#d99b72');rect(px+27,py+22,7,18,'#d99b72');
- roundRect(px+8,py+4,22,19,6,'#d99b72');rect(px+12,py+11,3,3,'#202a32');rect(px+23,py+11,3,3,'#202a32');rect(px+17,py+17,8,2,'#754b3b');
- roundRect(px+4,py,31,9,4,'#d4a83c');rect(px+8,py+6,24,3,'#8b6c2b');rect(px+2,py+8,5,9,'#d4a83c');
- rect(px,py+22,7,17,'#425a3c');
- drawAK(px+(player.face>0?28:5),py+29,player.face,0.92);
+ x.globalAlpha=.28;x.beginPath();x.ellipse(px+19,ground-2,25,6,0,0,Math.PI*2);x.fillStyle='#000';x.fill();x.globalAlpha=1;
+ // Boots and articulated trousers
+ roundRect(px+5,py+39+step,12,14,3,'#26394c');roundRect(px+21,py+39-step,12,14,3,'#26394c');
+ roundRect(px+1,py+51+step,17,7,3,'#101a25');roundRect(px+18,py+51-step,17,7,3,'#101a25');
+ rect(px+4,py+52+step,10,2,'#7f8c8e');rect(px+21,py+52-step,10,2,'#7f8c8e');
+ // Body silhouette, shoulder pads and detailed tactical vest
+ roundRect(px+4,py+18,30,27,7,'#a77728');roundRect(px+1,py+19,10,13,4,'#4e6847');roundRect(px+28,py+19,10,13,4,'#4e6847');
+ roundRect(px+8,py+21,23,22,5,'#526b43');rect(px+11,py+23,4,16,'#9aab70');rect(px+25,py+23,3,16,'#344a37');
+ rect(px+17,py+21,3,20,'#d3b16b');rect(px+11,py+30,6,7,'#344936');rect(px+24,py+30,5,7,'#344936');
+ // Neck, arms, forearm guards and gloves
+ rect(px+15,py+15,9,7,'#b97a58');rect(px+1,py+24,7,16,'#d99a70');rect(px+30,py+24,7,15,'#d99a70');
+ roundRect(px,py+36,9,7,3,'#394b43');roundRect(px+29,py+35,10,7,3,'#394b43');
+ // Face with expressive features
+ roundRect(px+9,py+4,22,19,6,'#d99a70');rect(px+11,py+11,4,3,'#17212b');rect(px+25,py+11,4,3,'#17212b');
+ rect(px+17,py+13,3,4,'#b66e50');rect(px+15,py+18,11,2,'#713f36');rect(px+8,py+10,2,7,'#d99a70');rect(px+30,py+10,2,7,'#d99a70');
+ // Helmet, chin strap, visor and insignia
+ roundRect(px+5,py-1,31,11,5,'#d1a83e');roundRect(px+10,py-5,22,9,6,'#e2c45d');
+ rect(px+8,py+5,27,3,'#8b6c2b');rect(px+7,py+8,3,10,'#d1a83e');rect(px+31,py+8,3,8,'#d1a83e');
+ roundRect(px+17,py+1,8,3,2,'#f3df91');
+ // Backpack profile
+ roundRect(px-3,py+22,8,18,3,'#354e3e');rect(px-1,py+25,4,10,'#82915c');
+ // AK-style rifle held in front
+ drawAK(px+(player.face>0?29:5),py+29,player.face,1.02);
+ // bright muzzle flash when firing
+ if(keys.fire&&player.cool>8){x.save();x.globalAlpha=.9;x.shadowBlur=12;x.shadowColor='#ffdc64';x.fillStyle='#fff2a3';x.beginPath();x.moveTo(px+(player.face>0?77:-28),py+27);x.lineTo(px+(player.face>0?88:-39),py+24);x.lineTo(px+(player.face>0?80:-31),py+31);x.fill();x.restore();}
 }
 function drawBoss(){
  if(!boss)return;
