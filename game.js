@@ -41,7 +41,7 @@ function sfx(name){if(!soundOn||!audioCtx||audioCtx.state!=='running')return;
  else if(name==='boom'){tone(68,.38,'sawtooth',.10,-50);tone(48,.28,'triangle',.07,-20);}else if(name==='boss'){tone(92,.3,'sawtooth',.08,120);tone(62,.45,'triangle',.07,-25);}else if(name==='power'){tone(520,.12,'sine',.06,250);tone(780,.17,'sine',.05,180);}
 }
 function reset(){
- player={x:85,y:ground-58,vx:0,vy:0,w:34,h:58,face:1,on:true,inv:0,weapon:1,cool:0,walk:0};
+ player={x:85,y:ground-58,vx:0,vy:0,w:34,h:58,face:1,on:true,inv:0,weapon:1,cool:0,walk:0,aim:0,recoil:0};
  shots=[];foes=[];drops=[];particles=[];boss=null;cam=0;frame=0;shake=0;
  levelLength=3000+stage*450;
  for(let i=0;i<9+stage*3;i++){
@@ -65,7 +65,7 @@ function burst(a,b,col,n=10){
 }
 function shoot(){
  if(player.cool>0)return;
- sfx('shot');
+ sfx('shot');player.recoil=5;
  player.cool=player.weapon===2?8:13;
  shots.push({x:player.x+player.w/2+player.face*27,y:player.y+27,
   vx:player.face*(player.weapon===2?14:12),vy:0,from:'p',life:90,damage:player.weapon===2?2:1,
@@ -97,7 +97,8 @@ function update(){
  player.vx=(keys.right?4.8:0)-(keys.left?4.8:0);
  if(player.vx)player.face=Math.sign(player.vx);
  player.x=Math.max(0,Math.min(levelLength-100,player.x+player.vx));
- if(player.vx)player.walk+=Math.abs(player.vx)*.12;
+ if(player.vx)player.walk+=Math.abs(player.vx)*.18;
+ player.aim+=(player.aimTarget-player.aim)*.18; if(player.recoil>0)player.recoil--;
  if(keys.jump&&player.on){player.vy=-18.0;player.on=false;sfx('jump');burst(player.x+16,ground-4,'#b9c98a',9);}
  player.vy+=.48;player.y+=player.vy;
  if(player.y+player.h>=ground){player.y=ground-player.h;player.vy=0;player.on=true;}
@@ -272,15 +273,22 @@ function drawPlayer(){
  x.globalAlpha=.28;x.beginPath();x.ellipse(px+19,ground-2,25,6,0,0,Math.PI*2);x.fillStyle='#000';x.fill();x.globalAlpha=1;
  // Boots and articulated trousers
  roundRect(px+5,py+39+step,12,14,3,'#26394c');roundRect(px+21,py+39-step,12,14,3,'#26394c');
+ // Knee pads and animated boot highlights
+ roundRect(px+6,py+43+step,10,5,2,'#40546a');roundRect(px+22,py+43-step,10,5,2,'#40546a');
  roundRect(px+1,py+51+step,17,7,3,'#101a25');roundRect(px+18,py+51-step,17,7,3,'#101a25');
  rect(px+4,py+52+step,10,2,'#7f8c8e');rect(px+21,py+52-step,10,2,'#7f8c8e');
  // Body silhouette, shoulder pads and detailed tactical vest
  roundRect(px+4,py+18,30,27,7,'#a77728');roundRect(px+1,py+19,10,13,4,'#4e6847');roundRect(px+28,py+19,10,13,4,'#4e6847');
  roundRect(px+8,py+21,23,22,5,'#526b43');rect(px+11,py+23,4,16,'#9aab70');rect(px+25,py+23,3,16,'#344a37');
  rect(px+17,py+21,3,20,'#d3b16b');rect(px+11,py+30,6,7,'#344936');rect(px+24,py+30,5,7,'#344936');
- // Neck, arms, forearm guards and gloves
- rect(px+15,py+15,9,7,'#b97a58');rect(px+1,py+24,7,16,'#d99a70');rect(px+30,py+24,7,15,'#d99a70');
- roundRect(px,py+36,9,7,3,'#394b43');roundRect(px+29,py+35,10,7,3,'#394b43');
+ // Neck and animated arms: the rear arm pumps while running; front arm braces the rifle.
+ rect(px+15,py+15,9,7,'#b97a58');
+ const armSwing=player.on?Math.sin(player.walk)*4:0, recoil=player.recoil>0?2:0;
+ x.save();x.translate(px,py);
+ roundRect(1,24+armSwing,9,15,4,'#526b43');roundRect(2,35+armSwing,9,7,3,'#394b43');
+ roundRect(28,23-recoil,10,14,4,'#a77728');roundRect(30,34-recoil,10,7,3,'#394b43');
+ rect(4,26+armSwing,4,8,'#d99a70');rect(32,25-recoil,4,8,'#d99a70');
+ x.restore();
  // Face with expressive features
  roundRect(px+9,py+4,22,19,6,'#d99a70');rect(px+11,py+11,4,3,'#17212b');rect(px+25,py+11,4,3,'#17212b');
  rect(px+17,py+13,3,4,'#b66e50');rect(px+15,py+18,11,2,'#713f36');rect(px+8,py+10,2,7,'#d99a70');rect(px+30,py+10,2,7,'#d99a70');
@@ -310,6 +318,15 @@ function drawBoss(){
  roundRect(a+1,b+65,24,43,8,'#6d3d42');roundRect(a+99,b+65,24,43,8,'#6d3d42');
  rect(a+25,b+100,23,31,'#303447');rect(a+76,b+100,23,31,'#303447');
  rect(a+33,b+127,22,8,'#171f2d');rect(a+72,b+127,22,8,'#171f2d');
+ // layered shoulder pauldrons, chest plates and helmet crest
+ roundRect(a-2,b+54,34,42,10,'#633d42');roundRect(a+92,b+54,34,42,10,'#633d42');
+ roundRect(a+31,b+24,62,39,9,'#713b45');
+ rect(a+39,b+28,8,30,'#d28a65');rect(a+53,b+28,8,30,'#402c38');rect(a+67,b+28,8,30,'#d28a65');
+ roundRect(a+39,b-1,47,23,10,'#3b3945');roundRect(a+49,b-8,27,12,6,'#8b5550');
+ rect(a+56,b-12,13,5,'#f3b64d');
+ // boss heavy cannon and animated barrel glow
+ roundRect(a+102,b+72,35,17,5,'#252d34');rect(a+128,b+77,18,6,'#9ba69c');
+ x.globalAlpha=.6+Math.sin(frame*.25)*.35;x.fillStyle='#ff714d';x.beginPath();x.arc(a+145,b+80,5,0,Math.PI*2);x.fill();x.globalAlpha=1;
  // glowing core
  x.globalAlpha=.75+Math.sin(frame*.2)*.2;x.fillStyle='#ffb14d';x.beginPath();x.arc(a+62,b+80,9,0,Math.PI*2);x.fill();x.globalAlpha=1;
  // boss health bar
